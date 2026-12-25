@@ -7,6 +7,13 @@ export const normalizeText = (value) =>
         .replace(/\s+/g, ' ')
         .trim();
 
+// Verdadeiro se todas as palavras pesquisadas existirem no texto, em qualquer ordem:
+// "gestor oficina" encontra "Gestor de Oficina". Uma pesquisa vazia aceita tudo.
+export const matchesSearch = (text, query) => {
+    const target = normalizeText(text);
+    return normalizeText(query).split(' ').every((word) => target.includes(word));
+};
+
 const ENTITIES = {
     amp: '&', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', lt: '<', gt: '>',
 };

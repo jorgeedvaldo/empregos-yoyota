@@ -18,7 +18,7 @@ import { COLORS, SIZES } from '../constants/theme';
 import { fetchJobs } from '../api/jobs';
 import JobCard from '../components/JobCard';
 import { getCategoryLabel } from '../utils/job';
-import { normalizeText } from '../utils/text';
+import { matchesSearch } from '../utils/text';
 import { STORAGE_KEYS, readJson, writeJson } from '../utils/storage';
 import { Search, MapPin, LogOut, Info, Heart, WifiOff } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -224,13 +224,24 @@ const HomeScreen = ({ navigation }) => {
         setAppliedLocationQuery(locationQuery);
     };
 
-    const search = normalizeText(appliedSearchQuery);
-    const location = normalizeText(appliedLocationQuery);
+    // Apagar o texto repõe logo a lista, sem ser preciso tocar em "Pesquisar Vaga".
+    const changeSearchQuery = (text) => {
+        setSearchQuery(text);
+        if (!text) setAppliedSearchQuery('');
+    };
+
+    const changeLocationQuery = (text) => {
+        setLocationQuery(text);
+        if (!text) setAppliedLocationQuery('');
+    };
+
+    const search = appliedSearchQuery.trim();
+    const location = appliedLocationQuery.trim();
     const isFiltering = Boolean(search || location || selectedCategory !== ALL_CATEGORIES);
 
     const filteredJobs = useMemo(() => jobs.filter((job) =>
-        (!search || normalizeText(job.title).includes(search) || normalizeText(job.company).includes(search)) &&
-        (!location || normalizeText(job.province).includes(location)) &&
+        matchesSearch(`${job.title} ${job.company}`, search) &&
+        matchesSearch(job.province, location) &&
         (selectedCategory === ALL_CATEGORIES || job.categories?.some((cat) => cat.name === selectedCategory))
     ), [jobs, search, location, selectedCategory]);
 
@@ -320,9 +331,9 @@ const HomeScreen = ({ navigation }) => {
                 ListHeaderComponent={
                     <HomeHeader
                         searchQuery={searchQuery}
-                        setSearchQuery={setSearchQuery}
+                        setSearchQuery={changeSearchQuery}
                         locationQuery={locationQuery}
-                        setLocationQuery={setLocationQuery}
+                        setLocationQuery={changeLocationQuery}
                         handleSearch={handleSearch}
                         selectedCategory={selectedCategory}
                         setSelectedCategory={setSelectedCategory}
