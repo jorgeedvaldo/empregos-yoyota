@@ -8,11 +8,21 @@ const api = axios.create({
     },
 });
 
-export const fetchJobs = async (page = 1) => {
-    const response = await api.get('/jobs', { params: { page } });
+/**
+ * Uma página de vagas. "filters" pode ter search, location e category.
+ * "filtered" diz se o servidor aplicou os filtros: versões antigas do site
+ * ignoram-nos e devolvem a lista normal.
+ */
+export const fetchJobs = async (page = 1, filters = {}) => {
+    const response = await api.get('/jobs', { params: { page, ...filters } });
     const result = response.data?.data;
     if (!Array.isArray(result?.data)) {
         throw new Error('Resposta inesperada do servidor');
     }
-    return { jobs: result.data, hasMore: Boolean(result.next_page_url) };
+    return {
+        jobs: result.data,
+        hasMore: Boolean(result.next_page_url),
+        total: result.total ?? null,
+        filtered: Boolean(result.filters),
+    };
 };

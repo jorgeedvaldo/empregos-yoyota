@@ -1,4 +1,4 @@
-import { formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { pt } from 'date-fns/locale';
 
 const STORAGE_URL = 'https://ao.empregosyoyota.net/storage';
@@ -8,6 +8,11 @@ export const getTimeAgo = (value) => {
     return Number.isNaN(date.getTime())
         ? ''
         : formatDistanceToNow(date, { addSuffix: true, locale: pt });
+};
+
+export const formatDate = (value) => {
+    const date = new Date(value ?? NaN);
+    return Number.isNaN(date.getTime()) ? '' : format(date, "d 'de' MMMM 'de' yyyy", { locale: pt });
 };
 
 export const getPhotoSource = (photo) => {

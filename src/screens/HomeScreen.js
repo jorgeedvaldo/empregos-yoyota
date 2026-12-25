@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
     View,
     Text,
@@ -15,11 +15,9 @@ import {
     BackHandler
 } from 'react-native';
 import { COLORS, SIZES } from '../constants/theme';
-import { fetchJobs } from '../api/jobs';
+import useJobs from '../hooks/useJobs';
 import JobCard from '../components/JobCard';
-import { getCategoryLabel } from '../utils/job';
-import { matchesSearch } from '../utils/text';
-import { STORAGE_KEYS, readJson, writeJson } from '../utils/storage';
+import { formatDate, getCategoryLabel } from '../utils/job';
 import { Search, MapPin, LogOut, Info, Heart, WifiOff } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 
@@ -49,7 +47,8 @@ const HomeHeader = ({
     setSelectedCategory,
     navigation,
     handleExit,
-    showOfflineNotice
+    showOfflineNotice,
+    total
 }) => (
     <View>
         {/* Dark Header Background */}
@@ -148,7 +147,9 @@ const HomeHeader = ({
         </View>
 
         <View style={styles.listHeader}>
-            <Text style={styles.sectionTitle}>Vagas disponíveis</Text>
+            <Text style={styles.sectionTitle}>
+                {total === null ? 'Vagas disponíveis' : `Vagas encontradas (${total})`}
+            </Text>
             {showOfflineNotice && (
                 <Text style={styles.offlineNotice}>Sem ligação ao servidor. A mostrar as últimas vagas guardadas.</Text>
             )}
@@ -156,67 +157,13 @@ const HomeHeader = ({
     </View>
 );
 
-const mergeJobs = (current, incoming) => {
-    const ids = new Set(current.map((job) => job.id));
-    return [...current, ...incoming.filter((job) => !ids.has(job.id))];
-};
-
 const HomeScreen = ({ navigation }) => {
-    const [jobs, setJobs] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [error, setError] = useState(null);
-    const [hasMore, setHasMore] = useState(true);
-    const page = useRef(0);
-    // Só o pedido mais recente pode alterar a lista.
-    const requestId = useRef(0);
-    const busy = useRef(false);
-
     // Filters
     const [searchQuery, setSearchQuery] = useState('');
     const [locationQuery, setLocationQuery] = useState('');
     const [appliedSearchQuery, setAppliedSearchQuery] = useState('');
     const [appliedLocationQuery, setAppliedLocationQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState(ALL_CATEGORIES);
-
-    const loadJobs = useCallback(async (pageNum) => {
-        const id = ++requestId.current;
-        busy.current = true;
-        setLoading(true);
-        setError(null);
-        try {
-            const result = await fetchJobs(pageNum);
-            if (id !== requestId.current) return;
-            page.current = pageNum;
-            setHasMore(result.hasMore);
-            if (pageNum === 1) {
-                setJobs(result.jobs);
-                writeJson(STORAGE_KEYS.jobs, result.jobs)
-                    .catch((err) => console.warn('Não foi possível guardar as vagas', err));
-            } else {
-                setJobs((current) => mergeJobs(current, result.jobs));
-            }
-        } catch (err) {
-            if (id !== requestId.current) return;
-            setError('Não foi possível conectar ao servidor. Verifique a sua internet.');
-        } finally {
-            if (id === requestId.current) {
-                busy.current = false;
-                setLoading(false);
-                setRefreshing(false);
-            }
-        }
-    }, []);
-
-    useEffect(() => {
-        // Mostra logo as últimas vagas guardadas, enquanto o servidor não responde.
-        readJson(STORAGE_KEYS.jobs)
-            .then((stored) => {
-                if (page.current === 0 && Array.isArray(stored)) setJobs(stored);
-            })
-            .catch((err) => console.warn('Não foi possível ler as vagas guardadas', err));
-        loadJobs(1);
-    }, [loadJobs]);
 
     const handleSearch = () => {
         Keyboard.dismiss();
@@ -235,29 +182,16 @@ const HomeScreen = ({ navigation }) => {
         if (!text) setAppliedLocationQuery('');
     };
 
-    const search = appliedSearchQuery.trim();
-    const location = appliedLocationQuery.trim();
-    const isFiltering = Boolean(search || location || selectedCategory !== ALL_CATEGORIES);
+    const { jobs, loading, refreshing, error, isFiltering, hasMore, total, scanned, isOffline, loadMore, refresh } = useJobs({
+        search: appliedSearchQuery.trim(),
+        location: appliedLocationQuery.trim(),
+        category: selectedCategory === ALL_CATEGORIES ? '' : selectedCategory,
+    });
+    // Sem pesquisa no servidor, cada procura em vagas antigas é pedida pela pessoa.
+    const isScanning = isFiltering && scanned !== null;
 
-    const filteredJobs = useMemo(() => jobs.filter((job) =>
-        matchesSearch(`${job.title} ${job.company}`, search) &&
-        matchesSearch(job.province, location) &&
-        (selectedCategory === ALL_CATEGORIES || job.categories?.some((cat) => cat.name === selectedCategory))
-    ), [jobs, search, location, selectedCategory]);
-
-    const onRefresh = () => {
-        setRefreshing(true);
-        loadJobs(1);
-    };
-
-    const loadNextPage = () => {
-        if (!busy.current) loadJobs(page.current + 1);
-    };
-
-    // Com filtros, a lista pode ser curta e carregaria páginas sem parar:
-    // nesse caso é a pessoa que decide procurar em mais vagas.
     const onEndReached = () => {
-        if (hasMore && !error && !isFiltering) loadNextPage();
+        if (hasMore && !error && !isScanning) loadMore();
     };
 
     const openJob = useCallback((job) => navigation.navigate('JobDetails', { job }), [navigation]);
@@ -281,32 +215,43 @@ const HomeScreen = ({ navigation }) => {
 
     const renderFooter = () => {
         if (loading) {
-            return refreshing ? null : <ActivityIndicator size="large" color={COLORS.primary} style={styles.loader} />;
+            if (refreshing) return null;
+            return (
+                <View style={styles.message}>
+                    <ActivityIndicator size="large" color={COLORS.primary} />
+                    {isScanning && scanned.length > 0 && (
+                        <Text style={styles.messageText}>
+                            A procurar em vagas mais antigas… {scanned.length} analisadas
+                        </Text>
+                    )}
+                </View>
+            );
         }
         if (error) {
             return (
                 <View style={styles.message}>
                     <WifiOff size={jobs.length ? 28 : 48} color={COLORS.textLight} />
                     <Text style={styles.messageText}>{error}</Text>
-                    <TouchableOpacity style={styles.messageButton} onPress={loadNextPage}>
+                    <TouchableOpacity style={styles.messageButton} onPress={loadMore}>
                         <Text style={styles.messageButtonText}>Tentar Novamente</Text>
                     </TouchableOpacity>
                 </View>
             );
         }
-        if (isFiltering && hasMore) {
+        if (isScanning && hasMore) {
+            const oldest = formatDate(scanned[scanned.length - 1]?.created_at);
             return (
                 <View style={styles.message}>
                     <Text style={styles.messageText}>
-                        {filteredJobs.length === 0 ? 'Nenhuma vaga encontrada' : 'Pesquisa feita'} nas {jobs.length} vagas mais recentes.
+                        {jobs.length === 0 ? 'Nenhuma vaga encontrada' : 'Pesquisa feita'} nas {scanned.length} vagas mais recentes{oldest ? `, até ${oldest}` : ''}.
                     </Text>
-                    <TouchableOpacity style={styles.messageButton} onPress={loadNextPage}>
-                        <Text style={styles.messageButtonText}>Procurar em mais vagas</Text>
+                    <TouchableOpacity style={styles.messageButton} onPress={loadMore}>
+                        <Text style={styles.messageButtonText}>Procurar em vagas mais antigas</Text>
                     </TouchableOpacity>
                 </View>
             );
         }
-        if (filteredJobs.length === 0) {
+        if (jobs.length === 0) {
             return (
                 <View style={styles.message}>
                     <Text style={styles.messageText}>Nenhuma vaga encontrada.</Text>
@@ -316,14 +261,11 @@ const HomeScreen = ({ navigation }) => {
         return null;
     };
 
-    // Sem internet, avisa no topo que a lista pode estar desatualizada.
-    const showOfflineNotice = Boolean(error) && page.current === 0 && jobs.length > 0;
-
     return (
         <View style={styles.container}>
             <StatusBar style="light" />
             <FlatList
-                data={filteredJobs}
+                data={jobs}
                 renderItem={({ item }) => <JobCard job={item} onPress={openJob} />}
                 keyExtractor={(item) => item.id.toString()}
                 contentContainerStyle={styles.listContent}
@@ -339,13 +281,14 @@ const HomeScreen = ({ navigation }) => {
                         setSelectedCategory={setSelectedCategory}
                         navigation={navigation}
                         handleExit={handleExit}
-                        showOfflineNotice={showOfflineNotice}
+                        showOfflineNotice={isOffline}
+                        total={total}
                     />
                 }
                 onEndReached={onEndReached}
                 onEndReachedThreshold={0.5}
                 refreshControl={
-                    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} tintColor={COLORS.white} />
+                    <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[COLORS.primary]} tintColor={COLORS.white} />
                 }
                 ListFooterComponent={renderFooter()}
             />
@@ -471,9 +414,6 @@ const styles = StyleSheet.create({
     },
     listContent: {
         paddingBottom: SIZES.xxLarge,
-    },
-    loader: {
-        marginVertical: SIZES.medium,
     },
     message: {
         alignItems: 'center',
