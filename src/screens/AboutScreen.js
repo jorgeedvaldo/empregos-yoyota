@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     },
     copyright: {
         fontSize: SIZES.small,
-        color: COLORS.gray,
+        color: COLORS.textLight,
     }
 });
 

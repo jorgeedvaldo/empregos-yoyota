@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
     View,
     Text,
@@ -7,42 +7,56 @@ import {
     TouchableOpacity,
     Linking,
     Image,
-    Dimensions,
+    Alert,
     Share,
-    Platform
+    Platform,
+    useWindowDimensions
 } from 'react-native';
-import { COLORS, SIZES, FONTS } from '../constants/theme';
-import { MapPin, Clock, Briefcase, Share2, ArrowLeft, ExternalLink } from 'lucide-react-native';
+import { COLORS, SIZES } from '../constants/theme';
+import { MapPin, Clock, Share2, ArrowLeft, ExternalLink, Mail, MessageCircle, Phone } from 'lucide-react-native';
 import RenderHtml from 'react-native-render-html';
-import { formatDistanceToNow } from 'date-fns';
-import { pt } from 'date-fns/locale';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import SaveButton from '../components/SaveButton';
+import { parseContact } from '../utils/contact';
+import { getCategoryLabel, getPhotoSource, getTimeAgo } from '../utils/job';
+import { stripDuplicateTitle } from '../utils/text';
 
-const { width } = Dimensions.get('window');
+const APPLY_OPTIONS = {
+    email: { label: 'Candidatar-se por Email', Icon: Mail },
+    whatsapp: { label: 'Candidatar-se por WhatsApp', Icon: MessageCircle },
+    phone: { label: 'Ligar para se Candidatar', Icon: Phone },
+    link: { label: 'Candidatar-se Agora', Icon: ExternalLink },
+};
 
 const JobDetailsScreen = ({ route, navigation }) => {
     const { job } = route.params;
+    const { width } = useWindowDimensions();
+    const contact = parseContact(job.email_or_link);
+    const { label: applyLabel, Icon: ApplyIcon } = APPLY_OPTIONS[contact?.type ?? 'link'];
+    const descriptionSource = useMemo(
+        () => ({ html: stripDuplicateTitle(job.description, job.title) }),
+        [job.description, job.title]
+    );
 
-    const timeAgo = job.created_at
-        ? formatDistanceToNow(new Date(job.created_at), { addSuffix: true, locale: pt })
-        : '';
+    const showContact = () => {
+        Alert.alert(
+            'Como se candidatar',
+            job.email_or_link
+                ? `Não foi possível abrir o contacto automaticamente. Use este contacto: ${job.email_or_link}`
+                : 'Esta vaga não tem contacto direto. Veja as instruções na descrição.'
+        );
+    };
 
-    const imageUrl = job.photo && job.photo.startsWith('http')
-        ? job.photo
-        : `https://ao.empregosyoyota.net/storage/${job.photo}`;
-
-    const handleApply = () => {
-        if (job.email_or_link) {
-            if (job.email_or_link.includes('@')) {
-                Linking.openURL(`mailto:${job.email_or_link}`);
-            } else {
-                let url = job.email_or_link;
-                if (!url.startsWith('http')) {
-                    url = `https://${url}`;
-                }
-                Linking.openURL(url);
-            }
+    const handleApply = async () => {
+        if (!contact) {
+            showContact();
+            return;
+        }
+        try {
+            await Linking.openURL(contact.url);
+        } catch (error) {
+            showContact();
         }
     };
 
@@ -96,19 +110,22 @@ const JobDetailsScreen = ({ route, navigation }) => {
 
             {/* Dark Header */}
             <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconButton}>
+                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Voltar">
                     <ArrowLeft size={24} color={COLORS.white} />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Detalhes</Text>
-                <TouchableOpacity onPress={handleShare} style={styles.iconButton}>
-                    <Share2 size={24} color={COLORS.white} />
-                </TouchableOpacity>
+                <Text style={[styles.headerTitle, styles.detailsTitle]}>Detalhes</Text>
+                <View style={styles.headerActions}>
+                    <SaveButton job={job} size={24} color={COLORS.white} />
+                    <TouchableOpacity onPress={handleShare} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Partilhar vaga">
+                        <Share2 size={24} color={COLORS.white} />
+                    </TouchableOpacity>
+                </View>
             </View>
 
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }} showsVerticalScrollIndicator={false}>
                 {/* Job Header Info */}
                 <View style={styles.jobHeader}>
-                    <Image source={{ uri: imageUrl }} style={styles.logo} resizeMode="cover" />
+                    <Image source={getPhotoSource(job.photo)} style={styles.logo} resizeMode="cover" />
                     <Text style={styles.title}>{job.title}</Text>
                     <Text style={styles.company}>{job.company}</Text>
 
@@ -119,14 +136,14 @@ const JobDetailsScreen = ({ route, navigation }) => {
                         </View>
                         <View style={styles.metaItem}>
                             <Clock size={16} color={COLORS.textLight} />
-                            <Text style={styles.metaText}>{timeAgo}</Text>
+                            <Text style={styles.metaText}>{getTimeAgo(job.created_at)}</Text>
                         </View>
                     </View>
 
                     <View style={styles.categories}>
                         {job.categories && job.categories.map((cat) => (
                             <View key={cat.id} style={styles.badge}>
-                                <Text style={styles.badgeText}>{cat.name}</Text>
+                                <Text style={styles.badgeText}>{getCategoryLabel(cat.name)}</Text>
                             </View>
                         ))}
                     </View>
@@ -138,8 +155,8 @@ const JobDetailsScreen = ({ route, navigation }) => {
                 <View style={styles.descriptionContainer}>
                     <Text style={styles.sectionTitle}>Descrição da Vaga</Text>
                     <RenderHtml
-                        contentWidth={width - SIZES.medium * 2}
-                        source={{ html: job.description }}
+                        contentWidth={width - SIZES.large * 2}
+                        source={descriptionSource}
                         tagsStyles={tagsStyles}
                         baseStyle={{ color: COLORS.text }}
                     />
@@ -149,8 +166,8 @@ const JobDetailsScreen = ({ route, navigation }) => {
             {/* Footer Action */}
             <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, SIZES.large) }]}>
                 <TouchableOpacity style={styles.applyButton} onPress={handleApply}>
-                    <Text style={styles.applyButtonText}>Candidatar-se Agora</Text>
-                    <ExternalLink size={20} color={COLORS.white} style={{ marginLeft: SIZES.small }} />
+                    <Text style={styles.applyButtonText}>{applyLabel}</Text>
+                    <ApplyIcon size={20} color={COLORS.white} style={{ marginLeft: SIZES.small }} />
                 </TouchableOpacity>
             </View>
         </View>
@@ -176,11 +193,15 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         color: COLORS.white,
     },
+    detailsTitle: {
+        flex: 1,
+        marginLeft: SIZES.base,
+    },
+    headerActions: {
+        flexDirection: 'row',
+    },
     iconButton: {
         padding: 8,
-    },
-    scrollContent: {
-        paddingBottom: 100,
     },
     jobHeader: {
         alignItems: 'center',

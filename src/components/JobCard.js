@@ -1,31 +1,25 @@
 import React, { memo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { COLORS, FONTS, SIZES } from '../constants/theme';
-import { MapPin, Clock, Briefcase } from 'lucide-react-native';
-import { formatDistanceToNow } from 'date-fns';
-import { pt } from 'date-fns/locale';
+import { COLORS, SIZES } from '../constants/theme';
+import { MapPin, Clock } from 'lucide-react-native';
+import SaveButton from './SaveButton';
+import { getCategoryLabel, getPhotoSource, getTimeAgo } from '../utils/job';
 
 const JobCard = ({ job, onPress }) => {
-    const timeAgo = job.created_at
-        ? formatDistanceToNow(new Date(job.created_at), { addSuffix: true, locale: pt })
-        : '';
-
-    // Handle image URL - ensure it's a full URL if relative
-    const imageUrl = job.photo && job.photo.startsWith('http')
-        ? job.photo
-        : `https://ao.empregosyoyota.net/storage/${job.photo}`;
-
     return (
-        <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.card} onPress={() => onPress(job)} activeOpacity={0.7}>
             <View style={styles.header}>
                 <Image
-                    source={{ uri: imageUrl }}
+                    source={getPhotoSource(job.photo)}
                     style={styles.logo}
                     resizeMode="cover"
                 />
                 <View style={styles.headerContent}>
                     <Text style={styles.title} numberOfLines={2}>{job.title}</Text>
                     <Text style={styles.company} numberOfLines={1}>{job.company}</Text>
+                </View>
+                <View style={styles.saveButton}>
+                    <SaveButton job={job} />
                 </View>
             </View>
 
@@ -36,14 +30,14 @@ const JobCard = ({ job, onPress }) => {
                 </View>
                 <View style={styles.detailItem}>
                     <Clock size={14} color={COLORS.textLight} />
-                    <Text style={styles.detailText}>{timeAgo}</Text>
+                    <Text style={styles.detailText}>{getTimeAgo(job.created_at)}</Text>
                 </View>
             </View>
 
             <View style={styles.footer}>
                 {job.categories && job.categories.slice(0, 2).map((cat) => (
                     <View key={cat.id} style={styles.badge}>
-                        <Text style={styles.badgeText}>{cat.name}</Text>
+                        <Text style={styles.badgeText}>{getCategoryLabel(cat.name)}</Text>
                     </View>
                 ))}
             </View>
@@ -82,6 +76,10 @@ const styles = StyleSheet.create({
         flex: 1,
         marginLeft: SIZES.small,
         justifyContent: 'center',
+    },
+    saveButton: {
+        marginTop: -8,
+        marginRight: -8,
     },
     title: {
         fontSize: 16,
