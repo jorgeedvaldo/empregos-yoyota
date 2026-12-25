@@ -1,29 +1,74 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
-import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import * as Notifications from 'expo-notifications';
+import { Briefcase, Heart, Sparkles } from 'lucide-react-native';
 import HomeScreen from '../screens/HomeScreen';
-import JobDetailsScreen from '../screens/JobDetailsScreen';
+import ForYouScreen from '../screens/ForYouScreen';
 import SavedJobsScreen from '../screens/SavedJobsScreen';
+import CategoriesScreen from '../screens/CategoriesScreen';
+import JobDetailsScreen from '../screens/JobDetailsScreen';
 import AboutScreen from '../screens/AboutScreen';
 import { COLORS } from '../constants/theme';
+import { FOR_YOU_SCREEN, remindersSupported } from '../services/notifications';
 
 const Stack = createStackNavigator();
+const Tab = createBottomTabNavigator();
+
+const tabOptions = (title, Icon) => ({
+    title,
+    tabBarIcon: ({ color, size }) => <Icon size={size} color={color} />,
+});
+
+const Tabs = () => (
+    <Tab.Navigator
+        screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: COLORS.primary,
+            tabBarInactiveTintColor: COLORS.textLight,
+            tabBarStyle: { backgroundColor: COLORS.white, borderTopColor: COLORS.lightGray },
+            tabBarHideOnKeyboard: true,
+        }}
+    >
+        <Tab.Screen name="Home" component={HomeScreen} options={tabOptions('Vagas', Briefcase)} />
+        <Tab.Screen name={FOR_YOU_SCREEN} component={ForYouScreen} options={tabOptions('Para si', Sparkles)} />
+        <Tab.Screen name="SavedJobs" component={SavedJobsScreen} options={tabOptions('Guardadas', Heart)} />
+    </Tab.Navigator>
+);
+
+// Abre "Para si" quando a pessoa toca no lembrete, mesmo com o app fechado.
+const ReminderTapHandler = ({ navigation }) => {
+    const response = Notifications.useLastNotificationResponse();
+
+    useEffect(() => {
+        if (response?.notification.request.content.data?.screen !== FOR_YOU_SCREEN) return;
+        navigation.navigate('Tabs', { screen: FOR_YOU_SCREEN });
+        // Sem isto, a mesma resposta voltaria a ser tratada numa abertura futura.
+        Notifications.clearLastNotificationResponse();
+    }, [navigation, response]);
+
+    return null;
+};
 
 const AppNavigator = () => {
+    const navigationRef = useNavigationContainerRef();
+    const [navigationReady, setNavigationReady] = useState(false);
+
     return (
-        <NavigationContainer>
+        <NavigationContainer ref={navigationRef} onReady={() => setNavigationReady(true)}>
             <Stack.Navigator
-                initialRouteName="Home"
                 screenOptions={{
                     headerShown: false,
                     cardStyle: { flex: 1, backgroundColor: COLORS.background },
                 }}
             >
-                <Stack.Screen name="Home" component={HomeScreen} />
+                <Stack.Screen name="Tabs" component={Tabs} />
+                <Stack.Screen name="Categories" component={CategoriesScreen} />
                 <Stack.Screen name="JobDetails" component={JobDetailsScreen} />
-                <Stack.Screen name="SavedJobs" component={SavedJobsScreen} />
                 <Stack.Screen name="About" component={AboutScreen} />
             </Stack.Navigator>
+            {remindersSupported && navigationReady && <ReminderTapHandler navigation={navigationRef} />}
         </NavigationContainer>
     );
 };

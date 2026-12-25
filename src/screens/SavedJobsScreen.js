@@ -1,9 +1,10 @@
 import React from 'react';
-import { FlatList, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ArrowLeft, Heart } from 'lucide-react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { Heart } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '../constants/theme';
 import JobCard from '../components/JobCard';
+import ScreenHeader from '../components/ScreenHeader';
 import { useSavedJobs } from '../context/SavedJobsContext';
 
 const SavedJobsScreen = ({ navigation }) => {
@@ -12,18 +13,7 @@ const SavedJobsScreen = ({ navigation }) => {
     return (
         <View style={styles.container}>
             <StatusBar style="light" />
-            <View style={styles.header}>
-                <TouchableOpacity
-                    onPress={() => navigation.goBack()}
-                    style={styles.backButton}
-                    accessibilityRole="button"
-                    accessibilityLabel="Voltar"
-                >
-                    <ArrowLeft size={24} color={COLORS.white} />
-                </TouchableOpacity>
-                <Text style={styles.headerTitle}>Vagas Guardadas</Text>
-                <View style={styles.headerSpacer} />
-            </View>
+            <ScreenHeader title="Vagas guardadas" />
             <FlatList
                 data={savedJobs}
                 keyExtractor={(item) => item.id.toString()}
@@ -48,26 +38,6 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: COLORS.background,
-    },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingTop: Platform.OS === 'android' ? 50 : 60,
-        paddingHorizontal: SIZES.medium,
-        paddingBottom: SIZES.medium,
-        backgroundColor: COLORS.primary,
-    },
-    headerTitle: {
-        fontSize: SIZES.large,
-        fontWeight: 'bold',
-        color: COLORS.white,
-    },
-    backButton: {
-        padding: 8,
-    },
-    headerSpacer: {
-        width: 40,
     },
     listContent: {
         paddingTop: SIZES.medium,

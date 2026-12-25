@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 export const STORAGE_KEYS = {
     jobs: 'yoyota:jobs',
     savedJobs: 'yoyota:saved-jobs',
+    preferences: 'yoyota:preferences',
 };
 
 // Lança erro se a leitura falhar; devolve null se não houver nada guardado.

@@ -1,11 +1,10 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
     View,
     Text,
     StyleSheet,
     FlatList,
     TextInput,
-    ActivityIndicator,
     RefreshControl,
     TouchableOpacity,
     ScrollView,
@@ -14,28 +13,17 @@ import {
     Alert,
     BackHandler
 } from 'react-native';
+import { CATEGORIES } from '../constants/categories';
 import { COLORS, SIZES } from '../constants/theme';
 import useJobs from '../hooks/useJobs';
 import JobCard from '../components/JobCard';
-import { formatDate, getCategoryLabel } from '../utils/job';
-import { Search, MapPin, LogOut, Info, Heart, WifiOff } from 'lucide-react-native';
+import JobListFooter from '../components/JobListFooter';
+import { getCategoryLabel } from '../utils/job';
+import { Search, MapPin, LogOut, Info } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 
 const ALL_CATEGORIES = "Todos";
-
-// Nomes tal como o servidor os envia, incluindo os erros (ver getCategoryLabel).
-const CATEGORIES = [
-    ALL_CATEGORIES,
-    "Admininistração e Gestão", "Administrativo e Secretariado", "Agropecuária e Pesca",
-    "Alimentação e Nutrição", "Ambiente", "Arquitectura", "Atendimento ao Cliente",
-    "Auditoria", "Aviação", "Banca e Seguros", "Beleza", "Comercial", "Comunicação Social",
-    "Concurso Público", "Construção Civil", "Consultoria", "Contabilidade", "Costura",
-    "Cozinha", "Culinária", "Design", "Desportos", "Economia", "Educação e Ensino",
-    "Electricidade", "Engenharia", "Estágio", "Estética", "Farmácia", "Finanças",
-    "Fotografia e Vídeo", "Freelancer", "Hotelaria e Turismo", "Informática e Tecnologias",
-    "Jurídico", "Línguas", "Logística", "Marketing Digital", "Marketing e Publicidade",
-    "Mecánica", "Medicina", "Petrolífero", "Recursos Humanos", "Transportes"
-];
+const CATEGORY_OPTIONS = [ALL_CATEGORIES, ...CATEGORIES];
 
 const HomeHeader = ({
     searchQuery,
@@ -59,14 +47,6 @@ const HomeHeader = ({
                     <Text style={styles.headerTitle}>Encontre o seu{'\n'}emprego ideal</Text>
                 </View>
                 <View style={{ flexDirection: 'row' }}>
-                    <TouchableOpacity
-                        style={styles.iconButton}
-                        onPress={() => navigation.navigate('SavedJobs')}
-                        accessibilityRole="button"
-                        accessibilityLabel="Vagas guardadas"
-                    >
-                        <Heart size={24} color={COLORS.white} />
-                    </TouchableOpacity>
                     <TouchableOpacity
                         style={styles.iconButton}
                         onPress={() => navigation.navigate('About')}
@@ -126,7 +106,7 @@ const HomeHeader = ({
         <View style={styles.categoriesContainer}>
             <Text style={styles.sectionTitle}>Categorias</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesContent}>
-                {CATEGORIES.map((cat, index) => (
+                {CATEGORY_OPTIONS.map((cat, index) => (
                     <TouchableOpacity
                         key={index}
                         style={[
@@ -182,13 +162,16 @@ const HomeScreen = ({ navigation }) => {
         if (!text) setAppliedLocationQuery('');
     };
 
-    const { jobs, loading, refreshing, error, isFiltering, hasMore, total, scanned, isOffline, loadMore, refresh } = useJobs({
+    const categories = useMemo(
+        () => (selectedCategory === ALL_CATEGORIES ? [] : [selectedCategory]),
+        [selectedCategory]
+    );
+    const list = useJobs({
         search: appliedSearchQuery.trim(),
         location: appliedLocationQuery.trim(),
-        category: selectedCategory === ALL_CATEGORIES ? '' : selectedCategory,
+        categories,
     });
-    // Sem pesquisa no servidor, cada procura em vagas antigas é pedida pela pessoa.
-    const isScanning = isFiltering && scanned !== null;
+    const { jobs, refreshing, error, hasMore, total, isScanning, isOffline, loadMore, refresh } = list;
 
     const onEndReached = () => {
         if (hasMore && !error && !isScanning) loadMore();
@@ -211,54 +194,6 @@ const HomeScreen = ({ navigation }) => {
                 }
             ]
         );
-    };
-
-    const renderFooter = () => {
-        if (loading) {
-            if (refreshing) return null;
-            return (
-                <View style={styles.message}>
-                    <ActivityIndicator size="large" color={COLORS.primary} />
-                    {isScanning && scanned.length > 0 && (
-                        <Text style={styles.messageText}>
-                            A procurar em vagas mais antigas… {scanned.length} analisadas
-                        </Text>
-                    )}
-                </View>
-            );
-        }
-        if (error) {
-            return (
-                <View style={styles.message}>
-                    <WifiOff size={jobs.length ? 28 : 48} color={COLORS.textLight} />
-                    <Text style={styles.messageText}>{error}</Text>
-                    <TouchableOpacity style={styles.messageButton} onPress={loadMore}>
-                        <Text style={styles.messageButtonText}>Tentar Novamente</Text>
-                    </TouchableOpacity>
-                </View>
-            );
-        }
-        if (isScanning && hasMore) {
-            const oldest = formatDate(scanned[scanned.length - 1]?.created_at);
-            return (
-                <View style={styles.message}>
-                    <Text style={styles.messageText}>
-                        {jobs.length === 0 ? 'Nenhuma vaga encontrada' : 'Pesquisa feita'} nas {scanned.length} vagas mais recentes{oldest ? `, até ${oldest}` : ''}.
-                    </Text>
-                    <TouchableOpacity style={styles.messageButton} onPress={loadMore}>
-                        <Text style={styles.messageButtonText}>Procurar em vagas mais antigas</Text>
-                    </TouchableOpacity>
-                </View>
-            );
-        }
-        if (jobs.length === 0) {
-            return (
-                <View style={styles.message}>
-                    <Text style={styles.messageText}>Nenhuma vaga encontrada.</Text>
-                </View>
-            );
-        }
-        return null;
     };
 
     return (
@@ -290,7 +225,7 @@ const HomeScreen = ({ navigation }) => {
                 refreshControl={
                     <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[COLORS.primary]} tintColor={COLORS.white} />
                 }
-                ListFooterComponent={renderFooter()}
+                ListFooterComponent={<JobListFooter list={list} />}
             />
         </View>
     );
@@ -415,28 +350,6 @@ const styles = StyleSheet.create({
     listContent: {
         paddingBottom: SIZES.xxLarge,
     },
-    message: {
-        alignItems: 'center',
-        marginTop: SIZES.large,
-        paddingHorizontal: SIZES.extraLarge,
-    },
-    messageText: {
-        color: COLORS.textLight,
-        fontSize: SIZES.medium,
-        textAlign: 'center',
-        marginVertical: SIZES.medium,
-    },
-    messageButton: {
-        backgroundColor: COLORS.primary,
-        paddingHorizontal: SIZES.large,
-        paddingVertical: SIZES.small,
-        borderRadius: SIZES.small,
-    },
-    messageButtonText: {
-        color: COLORS.white,
-        fontWeight: 'bold',
-        fontSize: SIZES.font,
-    }
 });
 
 export default HomeScreen;

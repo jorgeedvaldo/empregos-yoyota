@@ -22,17 +22,18 @@ const appendPage = (list, page, result) => {
     };
 };
 
-const filterJobs = (jobs, { search = '', location = '', category }) => jobs.filter((job) =>
+const filterJobs = (jobs, { search = '', location = '', category = [] }) => jobs.filter((job) =>
     matchesSearch(`${job.title} ${job.company}`, search) &&
     matchesSearch(job.province, location) &&
-    (!category || job.categories?.some((item) => item.name === category))
+    (category.length === 0 || job.categories?.some((item) => category.includes(item.name)))
 );
 
 const getErrorMessage = (error) => error.response?.status === 429
     ? 'Foram feitos muitos pedidos seguidos. Aguarde um minuto e tente de novo.'
     : 'Não foi possível conectar ao servidor. Verifique a sua internet.';
 
-const useJobs = ({ search, location, category }) => {
+// "categories" tem de manter a mesma referência entre renders.
+const useJobs = ({ search, location, categories }) => {
     // Lista geral, das mais recentes para as mais antigas.
     const [feed, setFeed] = useState(EMPTY_FEED);
     // Resultados filtrados pelo servidor; null quando se filtra a lista geral.
@@ -52,8 +53,8 @@ const useJobs = ({ search, location, category }) => {
     const filters = useMemo(() => ({
         ...(search && { search }),
         ...(location && { location }),
-        ...(category && { category }),
-    }), [search, location, category]);
+        ...(categories.length > 0 && { category: categories }),
+    }), [search, location, categories]);
     const isFiltering = Object.keys(filters).length > 0;
 
     const updateFeed = useCallback((next) => {
@@ -180,12 +181,13 @@ const useJobs = ({ search, location, category }) => {
         loading,
         refreshing,
         error,
-        isFiltering,
         hasMore: (results ?? feed).hasMore,
         // Total encontrado pelo servidor; null quando a procura é por páginas.
         total: results?.total ?? null,
         // Vagas já analisadas na procura por páginas; null quando é o servidor que pesquisa.
         scanned: results ? null : feed.jobs,
+        // Sem pesquisa no servidor, cada procura em vagas antigas é pedida pela pessoa.
+        isScanning: isFiltering && !results,
         isOffline: Boolean(error) && !results && feed.page === 0 && feed.jobs.length > 0,
         loadMore,
         refresh,

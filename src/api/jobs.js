@@ -9,7 +9,8 @@ const api = axios.create({
 });
 
 /**
- * Uma página de vagas. "filters" pode ter search, location e category.
+ * Uma página de vagas. "filters" pode ter search, location e
+ * category (lista de nomes; basta a vaga pertencer a um).
  * "filtered" diz se o servidor aplicou os filtros: versões antigas do site
  * ignoram-nos e devolvem a lista normal.
  */

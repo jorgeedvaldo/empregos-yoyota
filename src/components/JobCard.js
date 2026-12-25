@@ -5,7 +5,7 @@ import { MapPin, Clock } from 'lucide-react-native';
 import SaveButton from './SaveButton';
 import { getCategoryLabel, getPhotoSource, getTimeAgo } from '../utils/job';
 
-const JobCard = ({ job, onPress }) => {
+const JobCard = ({ job, onPress, isNew = false }) => {
     return (
         <TouchableOpacity style={styles.card} onPress={() => onPress(job)} activeOpacity={0.7}>
             <View style={styles.header}>
@@ -35,6 +35,11 @@ const JobCard = ({ job, onPress }) => {
             </View>
 
             <View style={styles.footer}>
+                {isNew && (
+                    <View style={[styles.badge, styles.newBadge]}>
+                        <Text style={[styles.badgeText, styles.newBadgeText]}>Nova</Text>
+                    </View>
+                )}
                 {job.categories && job.categories.slice(0, 2).map((cat) => (
                     <View key={cat.id} style={styles.badge}>
                         <Text style={styles.badgeText}>{getCategoryLabel(cat.name)}</Text>
@@ -119,6 +124,13 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         marginRight: 8,
         marginBottom: 4,
+    },
+    newBadge: {
+        backgroundColor: COLORS.accent,
+    },
+    newBadgeText: {
+        color: COLORS.secondary,
+        fontWeight: 'bold',
     },
     badgeText: {
         fontSize: 10,
