@@ -6,7 +6,7 @@
 
 **As vagas de emprego de Angola, no seu telemóvel.**
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-1.1.0-FF6B00)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-1.1.1-FF6B00)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2054-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React%20Native-0.81-20232A?logo=react)
 ![Plataforma](https://img.shields.io/badge/plataforma-Android-3DDC84?logo=android&logoColor=white)
