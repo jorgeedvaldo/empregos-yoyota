@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "615265326836",
+    "project_id": "empregos-yoyota-482309",
+    "storage_bucket": "empregos-yoyota-482309.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:615265326836:android:168424aef3416fc02c30a1",
+        "android_client_info": {
+          "package_name": "net.empregosyoyota.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "615265326836-dtmf53rfla0n3286ajpelviu6q7qome5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCF6MkUScBdir1Iq8z1w0ms1sGEk79ha2s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "615265326836-dtmf53rfla0n3286ajpelviu6q7qome5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
