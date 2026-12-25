@@ -57,7 +57,8 @@
             "enableMinifyInReleaseBuilds": true
           }
         }
-      ]
+      ],
+      "./plugins/withR8Optimization"
     ]
   }
 }
