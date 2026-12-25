@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
     jobs: 'yoyota:jobs',
     savedJobs: 'yoyota:saved-jobs',
     preferences: 'yoyota:preferences',
+    permissionAsked: 'yoyota:permission-asked',
 };
 
 // Lança erro se a leitura falhar; devolve null se não houver nada guardado.

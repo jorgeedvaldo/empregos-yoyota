@@ -11,7 +11,7 @@ import CategoriesScreen from '../screens/CategoriesScreen';
 import JobDetailsScreen from '../screens/JobDetailsScreen';
 import AboutScreen from '../screens/AboutScreen';
 import { COLORS } from '../constants/theme';
-import { FOR_YOU_SCREEN, remindersSupported } from '../services/notifications';
+import { FOR_YOU_SCREEN, notificationsSupported } from '../services/notifications';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -37,8 +37,9 @@ const Tabs = () => (
     </Tab.Navigator>
 );
 
-// Abre "Para si" quando a pessoa toca no lembrete, mesmo com o app fechado.
-const ReminderTapHandler = ({ navigation }) => {
+// Abre "Para si" ao tocar num lembrete, mesmo com o app fechado. Uma mensagem do
+// Firebase faz o mesmo se levar o dado personalizado screen=ForYou.
+const NotificationTapHandler = ({ navigation }) => {
     const response = Notifications.useLastNotificationResponse();
 
     useEffect(() => {
@@ -68,7 +69,7 @@ const AppNavigator = () => {
                 <Stack.Screen name="JobDetails" component={JobDetailsScreen} />
                 <Stack.Screen name="About" component={AboutScreen} />
             </Stack.Navigator>
-            {remindersSupported && navigationReady && <ReminderTapHandler navigation={navigationRef} />}
+            {notificationsSupported && navigationReady && <NotificationTapHandler navigation={navigationRef} />}
         </NavigationContainer>
     );
 };

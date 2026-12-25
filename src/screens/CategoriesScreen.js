@@ -7,7 +7,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import { CATEGORIES } from '../constants/categories';
 import { COLORS, SIZES } from '../constants/theme';
 import { usePreferences } from '../context/PreferencesContext';
-import { remindersSupported, requestReminderPermission } from '../services/notifications';
+import { notificationsSupported, requestNotificationPermission } from '../services/notifications';
 import { getCategoryLabel } from '../utils/job';
 
 const CategoriesScreen = ({ navigation }) => {
@@ -26,8 +26,8 @@ const CategoriesScreen = ({ navigation }) => {
 
     const save = async () => {
         setSaving(true);
-        const wantsReminders = remindersSupported && reminders && selected.length > 0;
-        const allowed = wantsReminders && await requestReminderPermission().catch(() => false);
+        const wantsReminders = notificationsSupported && reminders && selected.length > 0;
+        const allowed = wantsReminders && await requestNotificationPermission().catch(() => false);
         updatePreferences({
             categories: selected,
             remindersStart: allowed ? remindersStart ?? new Date().toISOString() : null,
@@ -74,7 +74,7 @@ const CategoriesScreen = ({ navigation }) => {
                 </View>
             </ScrollView>
             <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, SIZES.medium) }]}>
-                {remindersSupported && (
+                {notificationsSupported && (
                     <View style={styles.reminderRow}>
                         <View style={styles.reminderText}>
                             <Text style={styles.reminderTitle}>Lembrar-me de 2 em 2 dias</Text>

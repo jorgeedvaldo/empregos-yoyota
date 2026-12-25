@@ -6,7 +6,7 @@
 
 **As vagas de emprego de Angola, no seu telemóvel.**
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-1.1.1-FF6B00)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-1.2.0-FF6B00)
 ![Expo](https://img.shields.io/badge/Expo-SDK%2054-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React%20Native-0.81-20232A?logo=react)
 ![Plataforma](https://img.shields.io/badge/plataforma-Android-3DDC84?logo=android&logoColor=white)
@@ -50,7 +50,7 @@ as que interessam e abre a candidatura pelo meio certo.
 | Navegação | React Navigation 7 (abas e pilha) |
 | Dados | Axios e AsyncStorage |
 | Animações | Reanimated 4 e React Native SVG |
-| Notificações | `expo-notifications`, agendadas no próprio telemóvel |
+| Notificações | `expo-notifications` (lembretes) e Firebase Cloud Messaging (mensagens) |
 | Builds e atualizações | EAS Build e `expo-updates` |
 
 ## Começar
@@ -84,9 +84,9 @@ src/
 ├── constants/          Cores, medidas, categorias e contornos do logótipo
 ├── context/            Vagas guardadas e preferências
 ├── hooks/              useJobs (listar e pesquisar) e estado persistente
-├── navigation/         Abas, pilha e toque no lembrete
+├── navigation/         Abas, pilha e toque nas notificações
 ├── screens/            Vagas, Para si, Guardadas, Categorias, Detalhes, Sobre
-├── services/           Agendamento das notificações
+├── services/           Notificações: lembretes e mensagens
 └── utils/              Contactos, texto, datas e armazenamento
 tests/                  Testes das funções de src/utils
 ```
@@ -113,11 +113,15 @@ Os nomes em `src/constants/categories.js` têm de ser **iguais aos do servidor**
 mesmo quando têm erros. O texto corrigido para mostrar fica em `getCategoryLabel`,
 em `src/utils/job.js`.
 
-### Lembretes
+### Notificações
 
-São agendados no telemóvel, sem servidor nem Firebase. O app marca 15 lembretes
+**Lembretes:** são agendados no telemóvel, sem servidor nem Firebase. O app marca 15 lembretes
 (cerca de um mês) e renova a série cada vez que abre. O lembrete é um convite para
 ver as vagas: não verifica antes se há novas.
+
+**Mensagens:** são escritas na consola do Firebase, em *Messaging*, e chegam a quem
+autorizou as notificações. Para que o toque abra a aba "Para si", junte à mensagem o
+dado personalizado `screen` com o valor `ForYou`.
 
 ## Publicar uma versão
 
