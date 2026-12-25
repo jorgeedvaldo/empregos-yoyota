@@ -152,10 +152,6 @@ npx eas-cli@latest update --channel production --message "O que mudou"
 Novas bibliotecas nativas, ícone, permissões ou ecrã de abertura exigem uma build
 nova e uma nova `version`.
 
-> [!IMPORTANT]
-> A chave de assinatura Android está guardada na conta Expo. Mantenha uma cópia em
-> local seguro e **nunca a coloque neste repositório**.
-
 ## Equipa
 
 - **Edivaldo Jorge**, CEO e fundador · [GitHub](https://github.com/jorgeedvaldo) · [LinkedIn](https://www.linkedin.com/in/jorgeedvaldo)
