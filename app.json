@@ -49,6 +49,14 @@
           "icon": "./assets/notification-icon.png",
           "color": "#FF6B00"
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true
+          }
+        }
       ]
     ]
   }
